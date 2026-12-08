@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Twitch Ad Minimizer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Twitch Ad Minimizer</h1>
+      <label class="switch">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section>
+      <h2>Canto do AD</h2>
+      <div class="corners" id="corners">
+        <button type="button" data-corner="tl" title="Superior esquerdo">↖</button>
+        <button type="button" data-corner="tr" title="Superior direito">↗</button>
+        <button type="button" data-corner="bl" title="Inferior esquerdo">↙</button>
+        <button type="button" data-corner="br" title="Inferior direito">↘</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Tamanho do AD <span id="sizeLabel" class="value">22%</span></h2>
+      <input type="range" id="size" min="10" max="45" step="1" />
+    </section>
+
+    <section>
+      <label class="check">
+        <input type="checkbox" id="unmuteStream" />
+        <span>Tirar o mudo da stream durante o AD</span>
+      </label>
+    </section>
+
+    <footer>O AD sempre fica mutado. Clique no quadradinho do AD pra voltar ao
+    tamanho normal.</footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

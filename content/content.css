@@ -1,0 +1,80 @@
+/* Twitch Ad Minimizer - layout invertido durante o AD.
+   Tudo aqui usa !important porque o player da Twitch aplica estilo inline
+   proprio no <video> e no mini-player. */
+
+.tam-active {
+  position: relative !important;
+}
+
+/* A stream ao vivo (mini-player picture-by-picture) assume a area principal. */
+.tam-active .tam-stream-box {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: 1 !important;
+}
+
+.tam-active .tam-stream-box video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+/* O AD vira o quadradinho no canto. */
+.tam-active .tam-ad-box {
+  position: absolute !important;
+  width: var(--tam-size, 22%) !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  min-width: 120px !important;
+  max-width: 45% !important;
+  object-fit: contain !important;
+  background: #000 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 60%) !important;
+  outline: 2px solid rgb(145 70 255 / 70%) !important;
+  outline-offset: -2px !important;
+  cursor: zoom-in !important;
+  pointer-events: auto !important;
+  z-index: 500 !important;
+}
+
+.tam-active[data-tam-corner="tr"] .tam-ad-box {
+  top: var(--tam-offset, 1rem) !important;
+  right: var(--tam-offset, 1rem) !important;
+  left: auto !important;
+  bottom: auto !important;
+}
+
+.tam-active[data-tam-corner="tl"] .tam-ad-box {
+  top: var(--tam-offset, 1rem) !important;
+  left: var(--tam-offset, 1rem) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.tam-active[data-tam-corner="br"] .tam-ad-box {
+  bottom: 4.5rem !important; /* acima da barra de controles do player */
+  right: var(--tam-offset, 1rem) !important;
+  left: auto !important;
+  top: auto !important;
+}
+
+.tam-active[data-tam-corner="bl"] .tam-ad-box {
+  bottom: 4.5rem !important;
+  left: var(--tam-offset, 1rem) !important;
+  right: auto !important;
+  top: auto !important;
+}
