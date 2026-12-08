@@ -32,6 +32,47 @@
   object-fit: contain !important;
 }
 
+/* Modo minimize: a Twitch interrompeu a stream, entao o miolo recebe um aviso
+   em vez do anuncio em tela cheia. */
+.tam-active .tam-placeholder {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 24px !important;
+  background: #0e0e10 !important;
+  color: #efeff1 !important;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif !important;
+  text-align: center !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+
+.tam-placeholder__title {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+}
+
+.tam-placeholder__sub {
+  max-width: 42ch !important;
+  color: #adadb8 !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+
+.tam-placeholder__countdown:not(:empty) {
+  margin-top: 4px !important;
+  padding: 2px 10px !important;
+  background: rgb(145 70 255 / 18%) !important;
+  border-radius: 999px !important;
+  color: #d0b6ff !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
 /* O AD vira o quadradinho no canto. */
 .tam-active .tam-ad-box {
   position: absolute !important;

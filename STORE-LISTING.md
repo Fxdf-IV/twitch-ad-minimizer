@@ -21,7 +21,7 @@ Mute & Minimize Ads for Twitch
 ## Descrição curta (máx. 132 caracteres)
 
 ```
-Muta o anúncio da Twitch e manda ele pro cantinho, colocando a stream ao vivo de volta na área principal do player.
+Muta o anúncio da Twitch e minimiza ele num canto do player. Quando dá, devolve a stream ao vivo pra área principal.
 ```
 
 ## Descrição detalhada
@@ -32,8 +32,13 @@ Anúncio na Twitch não precisa tomar a tela inteira e o seu áudio.
 Assim que um anúncio começa, esta extensão faz duas coisas automaticamente:
 
 • Muta o anúncio.
-• Inverte o layout do player: a stream ao vivo volta pra área principal e o
-  anúncio vira um quadradinho no canto superior, em cima do chat.
+• Minimiza o anúncio num quadradinho no canto do player, liberando a tela.
+
+Quando a Twitch mantém a transmissão rodando durante o intervalo (os anúncios
+do tipo "picture-by-picture"), a extensão vai além e inverte o layout: a
+stream ao vivo assume a área principal e só o anúncio fica no cantinho. Nos
+anúncios em que a transmissão é realmente interrompida, a área principal
+mostra um aviso de que a stream já volta.
 
 Quando o anúncio acaba, tudo volta ao normal sozinho. Você não precisa clicar
 em nada.
@@ -53,11 +58,6 @@ O QUE ESTA EXTENSÃO NÃO FAZ
 Ela não bloqueia, pula nem encurta anúncios. O anúncio roda inteiro e
 normalmente — ele só fica mutado e fora do seu caminho. Nenhuma receita de
 anunciante ou de streamer é afetada.
-
-A inversão do layout depende da Twitch manter a transmissão rodando durante o
-anúncio (os anúncios do tipo "picture-by-picture"). Nos anúncios em que a
-transmissão é realmente interrompida não existe vídeo ao vivo pra promover:
-nesses casos o anúncio é mutado, mas o layout fica como a Twitch deixou.
 
 PRIVACIDADE
 

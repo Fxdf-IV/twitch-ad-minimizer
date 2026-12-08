@@ -1,11 +1,15 @@
 # Mute & Minimize Ads for Twitch
 
-Quando um anúncio começa na Twitch, a extensão **muta o AD** e **inverte o
-layout do player**: a stream ao vivo (aquele mini-player que a Twitch joga no
-canto durante o ad) assume a área principal, e o **AD vira o quadradinho no
-canto superior**, em cima do chat.
+Quando um anúncio começa na Twitch, a extensão **muta o AD** e **manda ele pro
+quadradinho no canto do player**. Quando o ad acaba, tudo volta sozinho ao
+normal.
 
-Quando o ad acaba, o layout volta sozinho ao normal.
+São dois modos, escolhidos automaticamente conforme o tipo de ad:
+
+| Modo | Quando | O que acontece |
+| --- | --- | --- |
+| `swap` | A Twitch mantém a stream rodando num mini-player *picture-by-picture* | A stream ao vivo assume a área principal e só o AD fica no canto |
+| `minimize` | A Twitch interrompe a stream (ad server-side) | Não há vídeo ao vivo pra promover: o AD vai pro canto do mesmo jeito e a área principal recebe um aviso de que a stream já volta |
 
 Ela **não bloqueia, não pula e não encurta** anúncio nenhum — o ad roda inteiro,
 só que mutado e fora do caminho.
@@ -75,12 +79,22 @@ segurança), os marcadores de anúncio da Twitch e o mini-player
 *picture-by-picture*. A troca de layout é feita com classes CSS e `!important`,
 porque o player aplica estilo inline próprio.
 
+Pra investigar quando algo não funciona, ligue o modo debug no console da aba
+da Twitch e recarregue:
+
+```js
+localStorage.setItem("tam-debug", "1");
+```
+
+A cada ad detectado o console passa a mostrar qual seletor casou, quantos
+`<video>` existem no player, se o mini-player da stream foi encontrado e qual
+modo foi escolhido.
+
 Dois limites importantes:
 
-1. **A troca só é possível quando a Twitch mantém a stream rodando durante o
-   ad** (ads de *picture-by-picture*). Em ads em que a stream é realmente
-   interrompida não existe vídeo ao vivo pra promover — nesses casos o AD é
-   mutado, mas o layout fica como a Twitch deixou.
+1. **O modo `swap` só é possível quando a Twitch mantém a stream rodando**
+   durante o ad. Em ads server-side a transmissão é realmente interrompida e
+   não existe vídeo ao vivo pra promover — daí o modo `minimize`.
 2. **Os seletores do player quebram quando a Twitch mexe no DOM.** Eles estão
    concentrados nas listas `AD_SIGNAL_SELECTORS` e `PBYP_SELECTORS` no topo do
    [content.js](content/content.js) — quando parar de funcionar, é só
