@@ -1,0 +1,133 @@
+# Publica na Chrome Web Store quando a versao do manifest.json muda na main.
+#
+# Nada acontece em commits que nao mexem na versao, entao da pra empurrar
+# README, refactor e correcao de CI sem gastar uma submissao de review.
+#
+# Secrets necessarios (Settings > Secrets and variables > Actions):
+#   CWS_CLIENT_ID      OAuth client do tipo "Desktop app"
+#   CWS_CLIENT_SECRET
+#   CWS_REFRESH_TOKEN  gerado uma vez, nao expira enquanto nao for revogado
+#
+# Como obter os tres: docs/DEPLOY.md
+
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publicar mesmo sem mudanca de versao"
+        type: boolean
+        default: false
+
+env:
+  EXTENSION_ID: mdhanedonhekjldfphofbonmgcaodipj
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # criar a tag e a release
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # precisa do commit anterior pra comparar a versao
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Detecta mudanca de versao
+        id: version
+        env:
+          TEM_CREDENCIAL: ${{ secrets.CWS_CLIENT_ID != '' }}
+        run: |
+          atual=$(node -p "require('./manifest.json').version")
+          anterior=$(git show HEAD~1:manifest.json 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" || echo "")
+          echo "atual=$atual" >> "$GITHUB_OUTPUT"
+          if [ "$TEM_CREDENCIAL" != "true" ]; then
+            # Sem os secrets configurados o job passa em branco em vez de
+            # falhar e encher a caixa de e-mail. Ver docs/DEPLOY.md.
+            echo "publicar=nao" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secrets da Chrome Web Store ausentes; publicacao pulada. Ver docs/DEPLOY.md"
+          elif [ "$atual" != "$anterior" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "publicar=sim" >> "$GITHUB_OUTPUT"
+            echo "Versao $anterior -> $atual: publicando."
+          else
+            echo "publicar=nao" >> "$GITHUB_OUTPUT"
+            echo "Versao segue $atual: nada a publicar."
+          fi
+
+      - name: Empacota
+        if: steps.version.outputs.publicar == 'sim'
+        run: node scripts/build.mjs
+
+      - name: Pega um access token
+        if: steps.version.outputs.publicar == 'sim'
+        id: auth
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          resposta=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+            -d "client_id=$CLIENT_ID" \
+            -d "client_secret=$CLIENT_SECRET" \
+            -d "refresh_token=$REFRESH_TOKEN" \
+            -d "grant_type=refresh_token")
+          token=$(echo "$resposta" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).access_token || ''")
+          if [ -z "$token" ]; then
+            echo "Falha ao renovar o token. Resposta da Google:"
+            echo "$resposta" | node -p "const r=JSON.parse(require('fs').readFileSync(0,'utf8')); r.error_description || r.error || 'sem detalhe'"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Faz upload do pacote
+        if: steps.version.outputs.publicar == 'sim'
+        run: |
+          zip="dist/chrome-${{ steps.version.outputs.atual }}.zip"
+          resposta=$(curl -sS -X PUT \
+            -H "Authorization: Bearer ${{ steps.auth.outputs.token }}" \
+            -H "x-goog-api-version: 2" \
+            -T "$zip" \
+            "https://www.googleapis.com/upload/chromewebstore/v1.1/items/$EXTENSION_ID")
+          echo "$resposta"
+          estado=$(echo "$resposta" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).uploadState || ''")
+          if [ "$estado" != "SUCCESS" ]; then
+            echo "Upload recusado."
+            exit 1
+          fi
+
+      - name: Publica
+        if: steps.version.outputs.publicar == 'sim'
+        run: |
+          resposta=$(curl -sS -X POST \
+            -H "Authorization: Bearer ${{ steps.auth.outputs.token }}" \
+            -H "x-goog-api-version: 2" \
+            -H "Content-Length: 0" \
+            "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID/publish")
+          echo "$resposta"
+          # A Google responde OK mas com avisos em itemError; vale ler o log.
+          echo "$resposta" | node -p "
+            const r = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+            (r.status || []).join(', ') || 'sem status'
+          "
+
+      - name: Cria a tag e a release
+        if: steps.version.outputs.publicar == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.version.outputs.atual }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.zip --clobber
+          else
+            gh release create "$tag" dist/*.zip \
+              --title "$tag" \
+              --notes "Publicado automaticamente na Chrome Web Store pelo workflow."
+          fi

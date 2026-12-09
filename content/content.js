@@ -78,6 +78,7 @@
     player: null,
     stage: null, // container do video principal: define o retangulo de tudo
     adVideo: null,
+    adVideoWasMuted: false, // estado de mute antes do ad, pra devolver depois
     streamBox: null,
     placeholder: null,
     liveFrame: null,
@@ -164,15 +165,23 @@
 
   const onAdVolumeChange = () => keepAdMuted();
 
-  const unbindMute = () => {
+  // Desfaz o mute restaurando o estado anterior. Isso importa porque nos ads
+  // server-side o anuncio toca no MESMO <video> da transmissao: terminado o
+  // intervalo, a live volta nesse elemento e sem a restauracao ela fica muda
+  // ate o usuario recarregar a pagina.
+  const unbindMute = ({ restore = true } = {}) => {
     if (muteTimer) {
       clearInterval(muteTimer);
       muteTimer = null;
     }
     if (state.adVideo) {
       state.adVideo.removeEventListener("volumechange", onAdVolumeChange);
+      if (restore && state.adVideo.isConnected) {
+        state.adVideo.muted = state.adVideoWasMuted;
+      }
       state.adVideo = null;
     }
+    state.adVideoWasMuted = false;
   };
 
   const muteAd = (video) => {
@@ -182,8 +191,10 @@
       state.adVideo.classList.remove("tam-ad-box");
       state.adVideo.removeEventListener("click", onAdBoxClick);
     }
-    unbindMute();
+    // O elemento que esta saindo nao e o que vai tocar a live: nao restaura.
+    unbindMute({ restore: false });
     state.adVideo = video;
+    state.adVideoWasMuted = video.muted;
     video.muted = true;
     video.addEventListener("volumechange", onAdVolumeChange);
     // A Twitch reaplica o volume dela sozinha durante o ad, por isso o reforco
@@ -303,6 +314,7 @@
       clearTimeout(liveFrameTimer);
       liveFrameTimer = null;
       state.liveFrameState = "live";
+      frame.classList.add("tam-live-frame--ready");
       renderDebugPanel();
     });
     document.body.appendChild(frame);

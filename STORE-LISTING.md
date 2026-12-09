@@ -53,6 +53,15 @@ CONFIGURAÇÕES (clique no ícone da extensão)
 Clicar no quadradinho do anúncio devolve ele ao tamanho normal, caso você
 queira ver o que está passando. Clicar de novo manda ele pro canto outra vez.
 
+CONTINUAR VENDO A LIVE DURANTE O ANÚNCIO
+
+Em alguns intervalos a Twitch interrompe a transmissão e não há o que mostrar.
+Nesses casos a extensão abre o player oficial de embed da Twitch
+(player.twitch.tv) do mesmo canal, atrás do anúncio, para que você continue
+vendo a live. O anúncio segue tocando normalmente no quadradinho do canto.
+Isso consome dados em dobro durante o intervalo, então é uma opção que pode
+ser desligada nas configurações.
+
 O QUE ESTA EXTENSÃO NÃO FAZ
 
 Ela não bloqueia, pula nem encurta anúncios. O anúncio roda inteiro e
@@ -77,7 +86,11 @@ Interactive, Inc.
 
 ```
 Mutar e minimizar o anúncio exibido no player da Twitch durante um intervalo
-comercial, reposicionando-o em um canto do player enquanto o intervalo dura.
+comercial, reposicionando-o em um canto do player enquanto o intervalo dura e
+mantendo a transmissão ao vivo visível na área principal, seja pelo mini-player
+da própria Twitch ou pelo player oficial de embed do mesmo canal. O anúncio
+continua sendo reproduzido integralmente; a extensão não bloqueia, não pula e
+não encurta anúncios.
 ```
 
 ## Justificativa das permissões

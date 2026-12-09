@@ -55,7 +55,20 @@ html.tam-on .tam-live-frame {
   height: var(--tam-stage-height) !important;
   background: #000 !important;
   border: 0 !important;
+  /* Entra em fade pra troca nao dar um estalo na tela. */
+  opacity: 0 !important;
+  transition: opacity 220ms ease !important;
   z-index: var(--tam-z) !important;
+}
+
+html.tam-on .tam-live-frame--ready {
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.tam-on .tam-live-frame {
+    transition: none !important;
+  }
 }
 
 /* Modo minimize sem embed disponivel: sobra o aviso. */
@@ -131,12 +144,25 @@ html.tam-on .tam-ad-box {
   object-fit: contain !important;
   background: #000 !important;
   border-radius: 6px !important;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 60%) !important;
-  outline: 2px solid rgb(145 70 255 / 70%) !important;
-  outline-offset: -2px !important;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 45%) !important;
+  outline: 1px solid rgb(255 255 255 / 18%) !important;
+  outline-offset: -1px !important;
+  /* Discreto enquanto voce assiste a live; nitido quando o mouse chega nele. */
+  opacity: 0.75 !important;
+  transition: opacity 160ms ease !important;
   cursor: zoom-in !important;
   pointer-events: auto !important;
   z-index: calc(var(--tam-z) + 1) !important;
+}
+
+html.tam-on .tam-ad-box:hover {
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.tam-on .tam-ad-box {
+    transition: none !important;
+  }
 }
 
 html.tam-on[data-tam-corner="tr"] .tam-ad-box {

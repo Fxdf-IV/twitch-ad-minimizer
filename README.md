@@ -9,7 +9,7 @@ São dois modos, escolhidos automaticamente conforme o tipo de ad:
 | Modo | Quando | O que acontece |
 | --- | --- | --- |
 | `swap` | A Twitch mantém a stream rodando num mini-player *picture-by-picture* | A stream ao vivo assume a área principal e só o AD fica no canto |
-| `minimize` | A Twitch interrompe a stream (ad server-side) | Não há vídeo ao vivo pra promover: o AD vai pro canto do mesmo jeito e a área principal recebe um aviso de que a stream já volta |
+| `minimize` | A Twitch interrompe a stream (ad server-side) | Abre o player oficial de embed do mesmo canal por trás do AD, pra live continuar rodando. Se o embed não subir, mostra um aviso |
 
 Ela **não bloqueia, não pula e não encurta** anúncio nenhum — o ad roda inteiro,
 só que mutado e fora do caminho.
@@ -59,9 +59,14 @@ Web Store rejeitar o pacote.
 
 ## Publicar
 
-A cópia completa da listagem (nome, descrições, justificativa de permissões,
-propósito único, passo a passo do upload) está em
-[STORE-LISTING.md](STORE-LISTING.md). Política de privacidade em
+O deploy é automático: quando a versão do `manifest.json` muda na `main`, o
+workflow [publish.yml](.github/workflows/publish.yml) empacota, sobe pra Chrome
+Web Store, publica e cria a release. A configuração dos secrets está em
+[docs/DEPLOY.md](docs/DEPLOY.md).
+
+A cópia da listagem (nome, descrições, justificativa de permissões, propósito
+único) está em [STORE-LISTING.md](STORE-LISTING.md) — essa parte continua sendo
+editada à mão no dashboard, a API só troca o pacote. Política de privacidade em
 [PRIVACY.md](PRIVACY.md).
 
 ## Como funciona (e os limites disso)
