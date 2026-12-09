@@ -84,6 +84,7 @@
 
   let muteTimer = null;
   let trackingRect = false;
+  let debugPanel = null;
 
   // ------------------------------------------------------------------ debug
 
@@ -259,6 +260,40 @@
     state.placeholder = null;
   };
 
+  // --------------------------------------------------- painel de diagnostico
+
+  // Com tam-debug ligado o diagnostico vai pra tela, nao so pro console: um
+  // print da pagina passa a bastar pra saber o que aconteceu.
+  const renderDebugPanel = () => {
+    if (!isDebug()) {
+      debugPanel?.remove();
+      debugPanel = null;
+      return;
+    }
+
+    if (!debugPanel || !debugPanel.isConnected) {
+      debugPanel = document.createElement("pre");
+      debugPanel.className = "tam-debug";
+      document.body.appendChild(debugPanel);
+    }
+
+    const { adVideo, streamBox, stage, mode } = state;
+    const box = adVideo?.getBoundingClientRect();
+    const css = adVideo ? getComputedStyle(adVideo) : null;
+
+    debugPanel.textContent = [
+      `modo        ${mode ?? "-"}`,
+      `videos      ${document.querySelectorAll("video").length} na pagina`,
+      `palco       ${describe(stage)?.rect ?? "-"}`,
+      `ad classe   ${adVideo?.classList.contains("tam-ad-box") ? "tam-ad-box OK" : "AUSENTE"}`,
+      `ad rect     ${box ? `${Math.round(box.width)}x${Math.round(box.height)} @ ${Math.round(box.left)},${Math.round(box.top)}` : "-"}`,
+      `ad css      ${css ? `${css.position} z=${css.zIndex} vis=${css.visibility} op=${css.opacity} disp=${css.display}` : "-"}`,
+      `ad pai      ${describe(adVideo?.parentElement)?.classe ?? "-"}`,
+      `streamBox   ${describe(streamBox)?.rect ?? "nao encontrado"}`,
+      `stage vars  ${getComputedStyle(document.documentElement).getPropertyValue("--tam-stage-width") || "vazio"}`,
+    ].join("\n");
+  };
+
   // ------------------------------------------------------------------ layout
 
   function onAdBoxClick(event) {
@@ -308,6 +343,12 @@
 
     if (active && mode === "minimize") ensurePlaceholder(player);
     else removePlaceholder();
+
+    if (active) renderDebugPanel();
+    else {
+      debugPanel?.remove();
+      debugPanel = null;
+    }
   };
 
   const clearLayout = () => {
@@ -324,6 +365,8 @@
     }
     state.streamBox?.classList.remove("tam-stream-box");
     removePlaceholder();
+    debugPanel?.remove();
+    debugPanel = null;
     state.mode = null;
   };
 
