@@ -45,8 +45,20 @@ html.tam-on .tam-stream-box video {
   object-fit: contain !important;
 }
 
-/* Modo minimize: a Twitch interrompeu a stream, entao o palco recebe um aviso
-   em vez do anuncio em tela cheia. */
+/* Modo minimize: a stream vem do player de embed oficial, que ocupa o palco
+   enquanto o anuncio roda mutado no cantinho. */
+html.tam-on .tam-live-frame {
+  position: fixed !important;
+  top: var(--tam-stage-top) !important;
+  left: var(--tam-stage-left) !important;
+  width: var(--tam-stage-width) !important;
+  height: var(--tam-stage-height) !important;
+  background: #000 !important;
+  border: 0 !important;
+  z-index: var(--tam-z) !important;
+}
+
+/* Modo minimize sem embed disponivel: sobra o aviso. */
 html.tam-on .tam-placeholder {
   position: fixed !important;
   top: var(--tam-stage-top) !important;

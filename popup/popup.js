@@ -5,6 +5,7 @@ const DEFAULTS = {
   corner: "tr",
   size: 22,
   unmuteStream: false,
+  liveDuringAd: true,
 };
 
 const enabledEl = document.getElementById("enabled");
@@ -12,6 +13,7 @@ const cornersEl = document.getElementById("corners");
 const sizeEl = document.getElementById("size");
 const sizeLabelEl = document.getElementById("sizeLabel");
 const unmuteEl = document.getElementById("unmuteStream");
+const liveEl = document.getElementById("liveDuringAd");
 
 const save = (patch) => api.storage.sync.set(patch);
 
@@ -26,6 +28,7 @@ const render = (settings) => {
   sizeEl.value = settings.size;
   sizeLabelEl.textContent = `${settings.size}%`;
   unmuteEl.checked = settings.unmuteStream;
+  liveEl.checked = settings.liveDuringAd;
 };
 
 api.storage.sync.get(DEFAULTS).then((stored) => render({ ...DEFAULTS, ...stored }));
@@ -50,3 +53,5 @@ sizeEl.addEventListener("input", () => {
 });
 
 unmuteEl.addEventListener("change", () => save({ unmuteStream: unmuteEl.checked }));
+
+liveEl.addEventListener("change", () => save({ liveDuringAd: liveEl.checked }));

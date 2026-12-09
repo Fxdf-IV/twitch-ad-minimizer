@@ -31,6 +31,7 @@
     corner: "tr", // tr | tl | br | bl
     size: 22, // largura do mini-player do AD, em % da largura do palco
     unmuteStream: false, // tirar o mudo da stream ao vivo durante o AD
+    liveDuringAd: true, // abrir o player de embed da Twitch durante o AD
   };
 
   let settings = { ...DEFAULTS };
@@ -79,12 +80,15 @@
     adVideo: null,
     streamBox: null,
     placeholder: null,
+    liveFrame: null,
+    liveFrameState: "off", // off | loading | live | blocked
     userCollapsed: false, // true quando o usuario clica no AD pra desfazer
   };
 
   let muteTimer = null;
   let trackingRect = false;
   let debugPanel = null;
+  let liveFrameTimer = null;
 
   // ------------------------------------------------------------------ debug
 
@@ -231,6 +235,96 @@
     window[method]("scroll", onViewportChange, { passive: true, capture: true });
   };
 
+  // -------------------------------------------- stream ao vivo durante o ad
+  //
+  // Nos ads server-side a Twitch nao entrega a transmissao pelo player: o que
+  // chega no lugar dela E o anuncio, entao nao ha video escondido pra revelar.
+  // A saida e buscar uma segunda copia da stream -- o player de embed oficial,
+  // num iframe. O anuncio continua tocando mutado no cantinho, entao a
+  // impressao dele acontece normalmente; o embed so ocupa o palco enquanto
+  // isso dura.
+  //
+  // Custos reais disso: dobra a banda durante o intervalo e abre uma segunda
+  // sessao de visualizacao. Por isso e uma opcao desligavel no popup.
+
+  // Caminhos de twitch.tv que nao sao nome de canal.
+  const RESERVED_PATHS = new Set([
+    "directory", "videos", "settings", "u", "friends", "subscriptions",
+    "wallet", "drops", "prime", "downloads", "jobs", "turbo", "store",
+    "search", "following", "team", "collections", "event", "p", "products",
+  ]);
+
+  const getChannel = () => {
+    if (location.hostname === "player.twitch.tv") {
+      return new URLSearchParams(location.search).get("channel");
+    }
+    const parts = location.pathname.split("/").filter(Boolean);
+    if (!parts.length) return null;
+    // /moderator/<canal> e /popout/<canal>/chat
+    if (parts[0] === "moderator" || parts[0] === "popout") return parts[1] ?? null;
+    if (RESERVED_PATHS.has(parts[0].toLowerCase())) return null;
+    return parts[0];
+  };
+
+  const liveFrameSrc = (channel) =>
+    "https://player.twitch.tv/?" +
+    new URLSearchParams({
+      channel,
+      parent: location.hostname,
+      autoplay: "true",
+      muted: settings.unmuteStream ? "false" : "true",
+    }).toString();
+
+  const removeLiveFrame = () => {
+    clearTimeout(liveFrameTimer);
+    liveFrameTimer = null;
+    state.liveFrame?.remove();
+    state.liveFrame = null;
+    state.liveFrameState = "off";
+  };
+
+  // Retorna true quando o embed esta no ar (ou ainda tentando subir).
+  const ensureLiveFrame = (channel) => {
+    if (!channel || state.liveFrameState === "blocked") return false;
+
+    const src = liveFrameSrc(channel);
+    let frame = state.liveFrame;
+
+    if (frame?.isConnected && frame.dataset.tamSrc === src) return true;
+
+    removeLiveFrame();
+    frame = document.createElement("iframe");
+    frame.className = "tam-live-frame";
+    frame.dataset.tamSrc = src;
+    frame.src = src;
+    frame.allow = "autoplay; fullscreen; picture-in-picture";
+    frame.setAttribute("scrolling", "no");
+    frame.addEventListener("load", () => {
+      clearTimeout(liveFrameTimer);
+      liveFrameTimer = null;
+      state.liveFrameState = "live";
+      renderDebugPanel();
+    });
+    document.body.appendChild(frame);
+
+    state.liveFrame = frame;
+    state.liveFrameState = "loading";
+
+    // Se a CSP da pagina barrar o iframe ele nunca dispara "load". Nesse caso
+    // desiste e cai no aviso, em vez de deixar um retangulo preto no lugar.
+    liveFrameTimer = setTimeout(() => {
+      if (state.liveFrameState !== "live") {
+        log("embed ao vivo bloqueado (sem evento load em 5s)");
+        state.liveFrameState = "blocked";
+        state.liveFrame?.remove();
+        state.liveFrame = null;
+        applyLayout();
+      }
+    }, 5000);
+
+    return true;
+  };
+
   // ------------------------------------------------------- aviso no miolo
 
   const ensurePlaceholder = (player) => {
@@ -290,6 +384,8 @@
       `ad css      ${css ? `${css.position} z=${css.zIndex} vis=${css.visibility} op=${css.opacity} disp=${css.display}` : "-"}`,
       `ad pai      ${describe(adVideo?.parentElement)?.classe ?? "-"}`,
       `streamBox   ${describe(streamBox)?.rect ?? "nao encontrado"}`,
+      `canal       ${getChannel() ?? "nao identificado"}`,
+      `embed live  ${state.liveFrameState}`,
       `stage vars  ${getComputedStyle(document.documentElement).getPropertyValue("--tam-stage-width") || "vazio"}`,
     ].join("\n");
   };
@@ -341,7 +437,16 @@
       setStreamAudio(streamBox, active && settings.unmuteStream);
     }
 
-    if (active && mode === "minimize") ensurePlaceholder(player);
+    // No modo minimize nao ha stream na pagina: tenta o embed e so cai no
+    // aviso se ele nao subir.
+    let liveFrameUp = false;
+    if (active && mode === "minimize" && settings.liveDuringAd) {
+      liveFrameUp = ensureLiveFrame(getChannel());
+    } else {
+      removeLiveFrame();
+    }
+
+    if (active && mode === "minimize" && !liveFrameUp) ensurePlaceholder(player);
     else removePlaceholder();
 
     if (active) renderDebugPanel();
@@ -365,6 +470,7 @@
     }
     state.streamBox?.classList.remove("tam-stream-box");
     removePlaceholder();
+    removeLiveFrame();
     debugPanel?.remove();
     debugPanel = null;
     state.mode = null;
