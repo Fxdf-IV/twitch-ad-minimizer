@@ -508,13 +508,23 @@
     if (!player) return;
 
     const active = state.adActive && !state.userCollapsed && Boolean(adVideo);
-    const mode = streamBox ? "swap" : "minimize";
+
+    // O embed e preferido sobre o mini-player da Twitch porque e um player
+    // completo: tem audio, controles e escolha de qualidade. O mini-player
+    // que a Twitch mostra durante o intervalo e um preview visual e, pelo
+    // visto, sem faixa de audio -- nele nao adianta tirar o mudo.
+    const liveFrameUp = active && settings.liveDuringAd
+      ? ensureLiveFrame(getChannel())
+      : (removeLiveFrame(), false);
+
+    const useStreamBox = active && !liveFrameUp && Boolean(streamBox);
+    const mode = liveFrameUp ? "embed" : useStreamBox ? "swap" : "aviso";
     state.mode = active ? mode : null;
 
     const root = document.documentElement;
     root.classList.toggle("tam-on", active);
     root.classList.toggle("tam-mode-swap", active && mode === "swap");
-    root.classList.toggle("tam-mode-minimize", active && mode === "minimize");
+    root.classList.toggle("tam-mode-minimize", active && mode !== "swap");
     root.dataset.tamCorner = settings.corner;
 
     trackRect(active);
@@ -532,21 +542,12 @@
     }
 
     if (streamBox) {
-      streamBox.classList.toggle("tam-stream-box", active);
-      if (!active) clearFixed(streamBox);
-      setStreamAudio(streamBox, active && settings.unmuteStream);
+      streamBox.classList.toggle("tam-stream-box", useStreamBox);
+      if (!useStreamBox) clearFixed(streamBox);
+      setStreamAudio(streamBox, useStreamBox && settings.unmuteStream);
     }
 
-    // No modo minimize nao ha stream na pagina: tenta o embed e so cai no
-    // aviso se ele nao subir.
-    let liveFrameUp = false;
-    if (active && mode === "minimize" && settings.liveDuringAd) {
-      liveFrameUp = ensureLiveFrame(getChannel());
-    } else {
-      removeLiveFrame();
-    }
-
-    if (active && mode === "minimize" && !liveFrameUp) ensurePlaceholder(player);
+    if (active && mode === "aviso") ensurePlaceholder(player);
     else removePlaceholder();
 
     if (active) layoutFixed();

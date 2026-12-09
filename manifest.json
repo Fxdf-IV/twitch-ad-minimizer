@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mute & Minimize Ads for Twitch",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Muta o anúncio da Twitch e minimiza ele num canto do player. Quando dá, devolve a stream ao vivo pra área principal.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -9,8 +9,17 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["*://*.twitch.tv/*"],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "embed-frame",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
   "action": {
     "default_title": "Mute & Minimize Ads for Twitch",
     "default_popup": "popup/popup.html",

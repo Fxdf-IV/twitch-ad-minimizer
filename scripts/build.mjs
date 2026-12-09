@@ -16,6 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = resolve(ROOT, "dist");
 
 const PAYLOAD = ["content", "popup", "icons"];
+const EXTRA_FILES = ["rules.json"];
 
 const manifest = JSON.parse(readFileSync(resolve(ROOT, "manifest.json"), "utf8"));
 const { version } = manifest;
@@ -42,6 +43,9 @@ const buildTarget = (target, patch) => {
     },
   ];
   for (const folder of PAYLOAD) entries.push(...collect(resolve(ROOT, folder), folder));
+  for (const file of EXTRA_FILES) {
+    entries.push({ name: file, data: readFileSync(resolve(ROOT, file)) });
+  }
 
   const out = resolve(DIST, `${target}-${version}.zip`);
   writeFileSync(out, makeZip(entries));

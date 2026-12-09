@@ -99,6 +99,7 @@ não encurta anúncios.
 | --- | --- |
 | `storage` | `Armazena localmente as preferências do usuário (ligado/desligado, canto, tamanho do anúncio minimizado e se a stream deve ser desmutada). Nenhum dado é enviado pra fora do navegador.` |
 | `*://*.twitch.tv/*` | `A extensão precisa rodar dentro das páginas da Twitch para detectar quando um anúncio começa e para alterar o layout do player de vídeo. Ela não atua em nenhum outro site.` |
+| `declarativeNetRequestWithHostAccess` | `Uma única regra estática remove os cabeçalhos X-Frame-Options e Content-Security-Policy das respostas de player.twitch.tv, e apenas quando elas são carregadas como iframe. Sem isso o player oficial de embed da própria Twitch se recusa a ser exibido dentro de twitch.tv, o que impede o recurso de continuar mostrando a transmissão ao vivo durante o intervalo comercial. A regra não se aplica a nenhum outro domínio nem a nenhum outro tipo de requisição, e a extensão não bloqueia, redireciona nem inspeciona tráfego.` |
 | Código remoto | `Não. Todo o código está incluído no pacote.` |
 
 ## Práticas de privacidade (aba "Privacy")

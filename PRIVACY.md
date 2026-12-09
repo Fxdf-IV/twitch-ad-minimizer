@@ -29,6 +29,20 @@ saber se um anúncio está em exibição e altera o posicionamento e o áudio do
 vídeo. Ela não lê o seu chat, não lê suas credenciais, não lê cookies e não
 acessa nenhum outro site.
 
+## Modificação de cabeçalhos
+
+A extensão declara uma única regra estática de rede
+([rules.json](rules.json)) que remove os cabeçalhos `X-Frame-Options` e
+`Content-Security-Policy` das respostas de `player.twitch.tv` — e somente
+quando elas são carregadas como iframe. Sem isso o player oficial de embed da
+Twitch se recusa a aparecer dentro de `twitch.tv`, e o recurso de continuar
+vendo a transmissão durante o intervalo não funciona.
+
+A regra não se aplica a nenhum outro domínio, não altera requisições de outro
+tipo e não bloqueia, redireciona nem inspeciona tráfego. Ela só tem efeito
+quando a opção "Continuar vendo a live durante o AD" está ligada e um iframe
+desse player é aberto.
+
 ## Código remoto
 
 Nenhum. Todo o código executado está dentro do pacote da extensão e pode ser
