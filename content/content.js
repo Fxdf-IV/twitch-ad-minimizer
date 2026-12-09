@@ -80,6 +80,7 @@
     adVideo: null,
     adVideoWasMuted: false, // estado de mute antes do ad, pra devolver depois
     streamBox: null,
+    streamVideo: null, // video da live quando ele deve ficar sem mudo
     placeholder: null,
     liveFrame: null,
     liveFrameState: "off", // off | loading | live | blocked
@@ -106,6 +107,11 @@
   const log = (...args) => {
     if (isDebug()) console.warn("[twitch-ad-minimizer]", ...args);
   };
+
+  const audioOf = (video) =>
+    video
+      ? `${video.muted ? "mudo" : "com som"} vol=${video.volume.toFixed(2)} ${video.paused ? "pausado" : "tocando"}`
+      : "-";
 
   const describe = (node) => {
     if (!node) return null;
@@ -161,6 +167,7 @@
 
   const keepAdMuted = () => {
     if (state.adVideo && !state.adVideo.muted) state.adVideo.muted = true;
+    keepStreamUnmuted();
   };
 
   const onAdVolumeChange = () => keepAdMuted();
@@ -202,41 +209,109 @@
     muteTimer = setInterval(keepAdMuted, 500);
   };
 
+  // A Twitch remuta o mini-player por conta propria quando ele muda de estado,
+  // entao nao basta desmutar uma vez: o estado e reforcado no mesmo tick do
+  // mute do anuncio.
   const setStreamAudio = (streamBox, unmuted) => {
     const video = streamBox?.querySelector("video") ?? null;
+    state.streamVideo = unmuted ? video : null;
     if (!video) return;
     video.muted = !unmuted;
-    if (unmuted && video.paused) video.play().catch(() => {});
+    if (unmuted) {
+      if (!video.volume) video.volume = 1;
+      if (video.paused) video.play().catch(() => {});
+    }
   };
 
-  // ------------------------------------------------- retangulo do palco
+  const keepStreamUnmuted = () => {
+    const video = state.streamVideo;
+    if (video?.isConnected && video.muted) video.muted = false;
+  };
 
-  const STAGE_VARS = ["top", "left", "right", "bottom", "width", "height"];
+  // ------------------------------------------------------- posicionamento
+  //
+  // Posicionar pelo CSS nao funciona aqui: a Twitch poe transform em algum
+  // ancestral do mini-player, e isso faz o position:fixed dele se ancorar
+  // nesse ancestral em vez da viewport -- um left:240px virava 1820px na tela.
+  // Como nao da pra saber de antemao quais elementos tem esse problema, a
+  // posicao e aplicada, medida e corrigida pela diferenca.
 
-  const updateStageVars = () => {
+  const FIXED_PROPS = [
+    "position", "left", "top", "right", "bottom",
+    "width", "height", "margin", "max-width", "max-height",
+  ];
+
+  const clearFixed = (node) => {
+    if (!node) return;
+    for (const prop of FIXED_PROPS) node.style.removeProperty(prop);
+  };
+
+  const placeFixed = (node, box) => {
+    if (!node?.isConnected) return;
+
+    const style = node.style;
+    style.setProperty("position", "fixed", "important");
+    style.setProperty("width", `${box.width}px`, "important");
+    style.setProperty("height", `${box.height}px`, "important");
+    style.setProperty("max-width", "none", "important");
+    style.setProperty("max-height", "none", "important");
+    style.setProperty("margin", "0", "important");
+    style.setProperty("right", "auto", "important");
+    style.setProperty("bottom", "auto", "important");
+    style.setProperty("left", `${box.left}px`, "important");
+    style.setProperty("top", `${box.top}px`, "important");
+
+    // Mede onde o elemento realmente caiu e desconta a diferenca.
+    const got = node.getBoundingClientRect();
+    const dx = box.left - got.left;
+    const dy = box.top - got.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      style.setProperty("left", `${box.left + dx}px`, "important");
+      style.setProperty("top", `${box.top + dy}px`, "important");
+    }
+  };
+
+  const stageBox = () => {
     const stage = state.stage ?? state.player;
+    const r = stage?.getBoundingClientRect();
+    if (!r?.width || !r?.height) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
+
+  // Onde o quadradinho do anuncio fica, conforme canto e tamanho escolhidos.
+  const adBox = (stage) => {
+    const margin = 16;
+    const controls = 72; // altura da barra de controles do player
+    const width = Math.min(
+      Math.max(stage.width * (settings.size / 100), 120),
+      window.innerWidth * 0.45,
+    );
+    const height = (width * 9) / 16;
+    const corner = settings.corner;
+
+    return {
+      width,
+      height,
+      left: corner.endsWith("l")
+        ? stage.left + margin
+        : stage.left + stage.width - margin - width,
+      top: corner.startsWith("t")
+        ? stage.top + margin
+        : stage.top + stage.height - controls - height,
+    };
+  };
+
+  const layoutFixed = () => {
+    const stage = stageBox();
     if (!stage) return;
 
-    const r = stage.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-
-    const style = document.documentElement.style;
-    style.setProperty("--tam-stage-top", `${r.top}px`);
-    style.setProperty("--tam-stage-left", `${r.left}px`);
-    style.setProperty("--tam-stage-right", `${window.innerWidth - r.right}px`);
-    style.setProperty("--tam-stage-bottom", `${window.innerHeight - r.bottom}px`);
-    style.setProperty("--tam-stage-width", `${r.width}px`);
-    style.setProperty("--tam-stage-height", `${r.height}px`);
-    style.setProperty("--tam-size-frac", String(settings.size / 100));
+    for (const node of [state.streamBox, state.liveFrame, state.placeholder]) {
+      if (node) placeFixed(node, stage);
+    }
+    if (state.adVideo) placeFixed(state.adVideo, adBox(stage));
   };
 
-  const clearStageVars = () => {
-    const style = document.documentElement.style;
-    for (const name of STAGE_VARS) style.removeProperty(`--tam-stage-${name}`);
-    style.removeProperty("--tam-size-frac");
-  };
-
-  const onViewportChange = () => updateStageVars();
+  const onViewportChange = () => layoutFixed();
 
   const trackRect = (on) => {
     if (on === trackingRect) return;
@@ -398,16 +473,33 @@
       `streamBox   ${describe(streamBox)?.rect ?? "nao encontrado"}`,
       `canal       ${getChannel() ?? "nao identificado"}`,
       `embed live  ${state.liveFrameState}`,
-      `stage vars  ${getComputedStyle(document.documentElement).getPropertyValue("--tam-stage-width") || "vazio"}`,
+      `audio ad    ${audioOf(adVideo)}`,
+      `audio live  ${audioOf(streamBox?.querySelector("video"))} (setting: ${settings.unmuteStream ? "desmutar" : "manter mudo"})`,
+      `alvo ad     ${(() => { const s = stageBox(); if (!s) return "-"; const b = adBox(s); return `${Math.round(b.width)}x${Math.round(b.height)} @ ${Math.round(b.left)},${Math.round(b.top)}`; })()}`,
     ].join("\n");
   };
 
   // ------------------------------------------------------------------ layout
 
+  // Clicar no quadradinho devolve o anuncio ao tamanho normal -- e quem faz
+  // isso quer assistir, entao o audio dele volta junto. Clicar de novo manda
+  // pro canto e muta outra vez.
   function onAdBoxClick(event) {
     event.preventDefault();
     event.stopPropagation();
     state.userCollapsed = !state.userCollapsed;
+
+    if (state.userCollapsed) {
+      const video = state.adVideo;
+      unbindMute();
+      if (video?.isConnected) video.muted = false;
+      state.adVideo = video; // segue sendo o elemento do anuncio, so sem mute
+    } else if (state.adVideo) {
+      const video = state.adVideo;
+      state.adVideo = null; // forca o muteAd a reatar os listeners
+      muteAd(video);
+    }
+
     applyLayout();
   }
 
@@ -425,13 +517,7 @@
     root.classList.toggle("tam-mode-minimize", active && mode === "minimize");
     root.dataset.tamCorner = settings.corner;
 
-    if (active) {
-      updateStageVars();
-      trackRect(true);
-    } else {
-      trackRect(false);
-      clearStageVars();
-    }
+    trackRect(active);
 
     if (adVideo) {
       adVideo.classList.toggle("tam-ad-box", active);
@@ -441,11 +527,13 @@
       } else {
         adVideo.removeEventListener("click", onAdBoxClick);
         adVideo.removeAttribute("title");
+        clearFixed(adVideo);
       }
     }
 
     if (streamBox) {
       streamBox.classList.toggle("tam-stream-box", active);
+      if (!active) clearFixed(streamBox);
       setStreamAudio(streamBox, active && settings.unmuteStream);
     }
 
@@ -461,6 +549,8 @@
     if (active && mode === "minimize" && !liveFrameUp) ensurePlaceholder(player);
     else removePlaceholder();
 
+    if (active) layoutFixed();
+
     if (active) renderDebugPanel();
     else {
       debugPanel?.remove();
@@ -472,15 +562,18 @@
     const root = document.documentElement;
     root.classList.remove("tam-on", "tam-mode-swap", "tam-mode-minimize");
     delete root.dataset.tamCorner;
-    clearStageVars();
     trackRect(false);
 
     if (state.adVideo) {
       state.adVideo.classList.remove("tam-ad-box");
       state.adVideo.removeEventListener("click", onAdBoxClick);
       state.adVideo.removeAttribute("title");
+      clearFixed(state.adVideo);
     }
-    state.streamBox?.classList.remove("tam-stream-box");
+    if (state.streamBox) {
+      state.streamBox.classList.remove("tam-stream-box");
+      clearFixed(state.streamBox);
+    }
     removePlaceholder();
     removeLiveFrame();
     debugPanel?.remove();

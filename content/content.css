@@ -1,39 +1,25 @@
 /* Twitch Ad Minimizer
  *
- * Tudo aqui e position:fixed ancorado no retangulo do "palco" (o container do
- * video do player), que o content script publica nas variaveis --tam-stage-*.
- * Motivo: o mini-player da stream ao vivo fica FORA do elemento do player --
- * a Twitch renderiza ele na coluna do chat --, entao nao da pra posicionar
- * ambos com position:absolute dentro de um ancestral comum.
+ * Posicao e tamanho NAO estao aqui: sao aplicados pelo content script, que
+ * mede o resultado e corrige a diferenca. O motivo esta no comentario de
+ * placeFixed() -- a Twitch poe transform em ancestrais do mini-player, e isso
+ * reancora o position:fixed deles, entao coordenada escrita em CSS cai no
+ * lugar errado. Este arquivo cuida so da aparencia.
  *
  * O !important e necessario porque o player aplica estilo inline proprio.
  */
 
 html.tam-on {
-  --tam-offset: 1rem;
   --tam-z: 2147482000;
 }
 
 /* A stream ao vivo assume o palco. */
 html.tam-on .tam-stream-box {
-  position: fixed !important;
-  top: var(--tam-stage-top) !important;
-  left: var(--tam-stage-left) !important;
-  width: var(--tam-stage-width) !important;
-  height: var(--tam-stage-height) !important;
-  right: auto !important;
-  bottom: auto !important;
-  max-width: none !important;
-  max-height: none !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
   background: #000 !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  transform: none !important;
   z-index: var(--tam-z) !important;
 }
 
@@ -45,14 +31,8 @@ html.tam-on .tam-stream-box video {
   object-fit: contain !important;
 }
 
-/* Modo minimize: a stream vem do player de embed oficial, que ocupa o palco
-   enquanto o anuncio roda mutado no cantinho. */
+/* Modo minimize: a stream vem do player de embed oficial. */
 html.tam-on .tam-live-frame {
-  position: fixed !important;
-  top: var(--tam-stage-top) !important;
-  left: var(--tam-stage-left) !important;
-  width: var(--tam-stage-width) !important;
-  height: var(--tam-stage-height) !important;
   background: #000 !important;
   border: 0 !important;
   /* Entra em fade pra troca nao dar um estalo na tela. */
@@ -65,19 +45,8 @@ html.tam-on .tam-live-frame--ready {
   opacity: 1 !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html.tam-on .tam-live-frame {
-    transition: none !important;
-  }
-}
-
 /* Modo minimize sem embed disponivel: sobra o aviso. */
 html.tam-on .tam-placeholder {
-  position: fixed !important;
-  top: var(--tam-stage-top) !important;
-  left: var(--tam-stage-left) !important;
-  width: var(--tam-stage-width) !important;
-  height: var(--tam-stage-height) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -134,13 +103,6 @@ html.tam-on .tam-placeholder {
 
 /* O AD vira o quadradinho no canto, sempre por cima do palco. */
 html.tam-on .tam-ad-box {
-  position: fixed !important;
-  width: calc(var(--tam-stage-width) * var(--tam-size-frac)) !important;
-  height: auto !important;
-  aspect-ratio: 16 / 9 !important;
-  min-width: 120px !important;
-  max-width: 45vw !important;
-  margin: 0 !important;
   object-fit: contain !important;
   background: #000 !important;
   border-radius: 6px !important;
@@ -160,36 +122,8 @@ html.tam-on .tam-ad-box:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.tam-on .tam-live-frame,
   html.tam-on .tam-ad-box {
     transition: none !important;
   }
-}
-
-html.tam-on[data-tam-corner="tr"] .tam-ad-box {
-  top: calc(var(--tam-stage-top) + var(--tam-offset)) !important;
-  right: calc(var(--tam-stage-right) + var(--tam-offset)) !important;
-  left: auto !important;
-  bottom: auto !important;
-}
-
-html.tam-on[data-tam-corner="tl"] .tam-ad-box {
-  top: calc(var(--tam-stage-top) + var(--tam-offset)) !important;
-  left: calc(var(--tam-stage-left) + var(--tam-offset)) !important;
-  right: auto !important;
-  bottom: auto !important;
-}
-
-html.tam-on[data-tam-corner="br"] .tam-ad-box {
-  /* 4.5rem pra nao cair em cima da barra de controles do player */
-  bottom: calc(var(--tam-stage-bottom) + 4.5rem) !important;
-  right: calc(var(--tam-stage-right) + var(--tam-offset)) !important;
-  left: auto !important;
-  top: auto !important;
-}
-
-html.tam-on[data-tam-corner="bl"] .tam-ad-box {
-  bottom: calc(var(--tam-stage-bottom) + 4.5rem) !important;
-  left: calc(var(--tam-stage-left) + var(--tam-offset)) !important;
-  right: auto !important;
-  top: auto !important;
 }
