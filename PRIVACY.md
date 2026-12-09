@@ -14,7 +14,8 @@ A extensão guarda apenas as suas preferências de uso:
 - se ela está ligada ou desligada;
 - o canto do player onde o anúncio minimizado aparece;
 - o tamanho do anúncio minimizado;
-- se a stream ao vivo deve ficar sem mudo durante o anúncio.
+- se a stream ao vivo deve ficar sem mudo durante o anúncio;
+- se o painel de diagnóstico deve aparecer na tela.
 
 Esses valores ficam no armazenamento da própria extensão (`chrome.storage.sync`)
 e, se você tiver a sincronização do navegador ativada, são sincronizados pelo

@@ -6,6 +6,7 @@ const DEFAULTS = {
   size: 22,
   unmuteStream: false,
   liveDuringAd: true,
+  debug: false,
 };
 
 const enabledEl = document.getElementById("enabled");
@@ -14,6 +15,7 @@ const sizeEl = document.getElementById("size");
 const sizeLabelEl = document.getElementById("sizeLabel");
 const unmuteEl = document.getElementById("unmuteStream");
 const liveEl = document.getElementById("liveDuringAd");
+const debugEl = document.getElementById("debug");
 
 const save = (patch) => api.storage.sync.set(patch);
 
@@ -29,6 +31,7 @@ const render = (settings) => {
   sizeLabelEl.textContent = `${settings.size}%`;
   unmuteEl.checked = settings.unmuteStream;
   liveEl.checked = settings.liveDuringAd;
+  debugEl.checked = settings.debug;
 };
 
 api.storage.sync.get(DEFAULTS).then((stored) => render({ ...DEFAULTS, ...stored }));
@@ -55,3 +58,11 @@ sizeEl.addEventListener("input", () => {
 unmuteEl.addEventListener("change", () => save({ unmuteStream: unmuteEl.checked }));
 
 liveEl.addEventListener("change", () => save({ liveDuringAd: liveEl.checked }));
+
+debugEl.addEventListener("change", () => save({ debug: debugEl.checked }));
+
+// O X do painel desliga a preferencia direto no storage; sem isto o popup
+// aberto durante o ad continuaria mostrando o checkbox marcado.
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.debug) debugEl.checked = Boolean(changes.debug.newValue);
+});

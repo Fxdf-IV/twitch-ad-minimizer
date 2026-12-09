@@ -18,8 +18,9 @@
 // position:absolute dentro do player nem reparentando o no (o React da Twitch
 // desfaz).
 //
-// Debug: localStorage.setItem("tam-debug", "1"). O console passa a mostrar o
-// que foi detectado a cada ad.
+// Debug: o checkbox "Mostrar painel de diagnostico" no popup, ou
+// localStorage.setItem("tam-debug", "1") pra ligar so nesta aba. Com ele o
+// console mostra o que foi detectado a cada ad e o painel aparece na tela.
 
 (() => {
   "use strict";
@@ -32,6 +33,7 @@
     size: 22, // largura do mini-player do AD, em % da largura do palco
     unmuteStream: false, // tirar o mudo da stream ao vivo durante o AD
     liveDuringAd: true, // abrir o player de embed da Twitch durante o AD
+    debug: false, // painel de diagnostico na tela
   };
 
   let settings = { ...DEFAULTS };
@@ -94,12 +96,31 @@
 
   // ------------------------------------------------------------------ debug
 
-  const isDebug = () => {
+  // Duas fontes: a preferencia salva (vale em todas as abas, e o que o popup
+  // liga) e a chave de localStorage, que liga so nesta aba -- util pra
+  // diagnosticar sem mexer na configuracao de quem esta usando.
+  const localDebug = () => {
     try {
       return localStorage.getItem("tam-debug") === "1";
     } catch {
       return false;
     }
+  };
+
+  const isDebug = () => settings.debug || localDebug();
+
+  // O X do painel precisa desligar as duas fontes, senao o painel volta no
+  // tick seguinte por causa da que sobrou.
+  const closeDebug = () => {
+    settings.debug = false;
+    try {
+      localStorage.removeItem("tam-debug");
+    } catch {
+      /* storage bloqueado: resta a preferencia salva */
+    }
+    api.storage.sync.set({ debug: false });
+    debugPanel?.remove();
+    debugPanel = null;
   };
 
   // console.warn, nao log: o filtro padrao do DevTools esconde log/info e a
@@ -453,8 +474,24 @@
     }
 
     if (!debugPanel || !debugPanel.isConnected) {
-      debugPanel = document.createElement("pre");
+      debugPanel = document.createElement("div");
       debugPanel.className = "tam-debug";
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "tam-debug__close";
+      close.textContent = "×";
+      close.title = "Fechar o painel (religa no popup da extensão)";
+      close.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        closeDebug();
+      });
+
+      const body = document.createElement("pre");
+      body.className = "tam-debug__body";
+
+      debugPanel.append(close, body);
       document.body.appendChild(debugPanel);
     }
 
@@ -462,7 +499,7 @@
     const box = adVideo?.getBoundingClientRect();
     const css = adVideo ? getComputedStyle(adVideo) : null;
 
-    debugPanel.textContent = [
+    debugPanel.querySelector(".tam-debug__body").textContent = [
       `modo        ${mode ?? "-"}`,
       `videos      ${document.querySelectorAll("video").length} na pagina`,
       `palco       ${describe(stage)?.rect ?? "-"}`,

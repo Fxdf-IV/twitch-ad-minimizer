@@ -83,22 +83,50 @@ html.tam-on .tam-placeholder {
   font-variant-numeric: tabular-nums !important;
 }
 
-/* Painel de diagnostico (so com localStorage tam-debug = "1"). */
+/* Painel de diagnostico (checkbox no popup ou localStorage tam-debug = "1").
+   Nao recebe clique, pra nao atrapalhar o player -- menos o X de fechar. */
 .tam-debug {
   position: fixed !important;
   bottom: 8px !important;
   left: 8px !important;
   max-width: 90vw !important;
   margin: 0 !important;
-  padding: 10px 12px !important;
+  padding: 10px 28px 10px 12px !important;
   background: rgb(0 0 0 / 88%) !important;
-  color: #7ee787 !important;
-  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace !important;
-  white-space: pre !important;
   border: 1px solid #2f2f35 !important;
   border-radius: 6px !important;
   pointer-events: none !important;
   z-index: 2147483600 !important;
+}
+
+.tam-debug__body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  color: #7ee787 !important;
+  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+  white-space: pre !important;
+}
+
+.tam-debug__close {
+  position: absolute !important;
+  top: 2px !important;
+  right: 4px !important;
+  width: 20px !important;
+  height: 20px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  color: #8b8b94 !important;
+  font: 16px/20px system-ui, sans-serif !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+
+.tam-debug__close:hover {
+  background: rgb(255 255 255 / 12%) !important;
+  color: #fff !important;
 }
 
 /* O AD vira o quadradinho no canto, sempre por cima do palco. */
