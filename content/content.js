@@ -87,8 +87,10 @@
     }
   };
 
+  // console.warn, nao log: o filtro padrao do DevTools esconde log/info e a
+  // mensagem some justamente de quem esta tentando diagnosticar.
   const log = (...args) => {
-    if (isDebug()) console.log("[twitch-ad-minimizer]", ...args);
+    if (isDebug()) console.warn("[twitch-ad-minimizer]", ...args);
   };
 
   // ---------------------------------------------------------------- deteccao
@@ -347,6 +349,15 @@
     else scheduleEvaluate();
   });
 
+  // Sinal de presenca visivel do console da pagina: o content script roda num
+  // mundo isolado, entao nao da pra inspecionar nada daqui sem um carimbo no
+  // DOM. Checar com document.documentElement.dataset.tamVersion
+  const stampPresence = () => {
+    const version = api.runtime.getManifest().version;
+    document.documentElement.dataset.tamVersion = version;
+    return version;
+  };
+
   readSettings().then(() => {
     new MutationObserver(scheduleEvaluate).observe(document.documentElement, {
       childList: true,
@@ -355,6 +366,8 @@
     // Rede de seguranca: alguns ads nao disparam mutacao na arvore observada.
     setInterval(scheduleEvaluate, 1000);
     scheduleEvaluate();
-    log("ativo", settings);
+    // Em nivel warn de proposito: o filtro padrao do DevTools costuma esconder
+    // log/info, e essa e a linha que diz se a extensao subiu.
+    console.warn(`[twitch-ad-minimizer] ativo v${stampPresence()}`, settings);
   });
 })();
